@@ -1,0 +1,33 @@
+{
+  "dataset_version": "v20260824",
+  "seed": 20260824,
+  "description": "FaithOCR perturbation config. change_ratio values calibrated so each (language, method) reaches ~5% CHAR-LEVEL change. ZH visual uses cjk_confusables_v3.json (1989 entries). ZH has no scramble (CJK window reordering stays linguistically plausible).",
+  "languages": {
+    "en": {
+      "methods": ["original", "scramble", "random", "visual"],
+      "params": {
+        "original": {"change_ratio": 0.0, "char_change_ratio": 0.5, "min_word_length": 4},
+        "scramble": {"change_ratio": 0.125, "char_change_ratio": 0.5, "min_word_length": 4},
+        "random":   {"change_ratio": 0.07,  "char_change_ratio": 0.5, "min_word_length": 4},
+        "visual":   {"change_ratio": 0.13,  "char_change_ratio": 0.5, "min_word_length": 4}
+      }
+    },
+    "ko": {
+      "methods": ["original", "scramble", "random", "visual"],
+      "params": {
+        "original": {"change_ratio": 0.0,  "char_change_ratio": 0.5, "min_word_length": 4},
+        "scramble": {"change_ratio": 0.25, "char_change_ratio": 0.5, "min_word_length": 4},
+        "random":   {"change_ratio": 0.14, "char_change_ratio": 0.5, "min_word_length": 4},
+        "visual":   {"change_ratio": 0.25, "char_change_ratio": 0.5, "min_word_length": 4}
+      }
+    },
+    "zh": {
+      "methods": ["original", "random", "visual"],
+      "params": {
+        "original": {"change_ratio": 0.0,  "char_change_ratio": 0.5, "min_word_length": 4},
+        "random":   {"change_ratio": 0.085, "char_change_ratio": 0.5, "min_word_length": 4},
+        "visual":   {"change_ratio": 0.16,  "char_change_ratio": 0.5, "min_word_length": 4}
+      }
+    }
+  }
+}

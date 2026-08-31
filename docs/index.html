@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<!--
+  ============================================================================
+  TODO — one item left; delete this block once it is done.
+  ----------------------------------------------------------------------------
+  1. BibTeX entry -> switch the @misc entry to the proceedings entry once the
+                     paper is accepted (also update README.md).
+  Repo links assume the default branch is `main`.
+  ============================================================================
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do VLMs Read or Rewrite? — FaithC4</title>
+<meta name="description" content="FaithC4: a multilingual perturbation benchmark measuring whether vision-language models faithfully transcribe document text or silently rewrite it using their language prior.">
+<meta property="og:title" content="Do VLMs Read or Rewrite? On Transcription Faithfulness in Vision-Language Models">
+<meta property="og:description" content="FaithC4: a multilingual perturbation benchmark of 1,455 single-page documents (EN/ZH/KO) measuring transcription faithfulness in VLMs.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="static/images/dataset-main.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+
+<!-- ============================ hero ============================ -->
+<header class="hero">
+  <div class="wrap">
+    <h1>Do VLMs Read or Rewrite?</h1>
+    <p class="subtitle">On Transcription Faithfulness in Vision-Language Models</p>
+
+    <p class="authors">
+      Gwang Gook Lee &middot; Kenan Emir Ak &middot; Jay Mohta &middot; Yan Xu &middot; Dimitrios Dimitriadis
+    </p>
+    <p class="affil">Amazon.com</p>
+    <p class="emails">{gglee, kenanea, jaymoht, yanxuml, dbdim}@amazon.com</p>
+
+    <nav class="links">
+      <!-- TODO(1): arXiv ID -->
+      <a class="btn" href="https://arxiv.org/abs/2607.21617">Paper (arXiv)</a>
+      <!-- TODO(2): GitHub repo -->
+      <a class="btn ghost" href="https://github.com/gwanglee/DoVLMsRead/blob/main/DATA_CREATION.md">Dataset</a>
+      <a class="btn ghost" href="https://github.com/gwanglee/DoVLMsRead/blob/main/EVALUATION.md">Evaluation</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ============================ teaser ============================ -->
+<section id="teaser">
+  <div class="wrap">
+    <p class="lead">
+      Vision-language models are replacing OCR pipelines for document understanding &mdash;
+      but they do not always <em>read</em>. When the text on the page is imperfect, a VLM
+      often <strong>rewrites it into something more plausible</strong>: shown the typo
+      <em>&ldquo;prbolem&rdquo;</em>, it returns <em>&ldquo;problem&rdquo;</em>.
+      Clean-text OCR benchmarks cannot detect this behavior.
+      <strong>FaithC4</strong> is built to measure it.
+    </p>
+
+    <figure>
+      <img src="static/images/dataset-main.png"
+           alt="FaithC4 construction pipeline: C4 source text is perturbed at the word level, rendered to a document image, transcribed by a VLM, and compared against the perturbed ground truth.">
+      <figcaption>
+        <b>Dataset creation process.</b> Source text from C4 is perturbed at the word level
+        (scramble, visual, or random), producing modified ground truth. The perturbed text is
+        rendered as a document image and passed to a VLM for transcription. Comparing the
+        transcription against the perturbed ground truth reveals whether the model faithfully
+        reads the modified text or &ldquo;rewrites&rdquo; it back to the original.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================ abstract ============================ -->
+<section id="abstract">
+  <div class="wrap">
+    <h2>Abstract</h2>
+    <div class="abstract">
+      <p>
+        Vision Language Models (VLMs) are increasingly used in place of traditional OCR
+        pipelines for document understanding. In this paper, we show they do not always act as
+        faithful transcribers: when text is imperfect, they often tend to rewrite it into a
+        more plausible form &mdash; a behavior that clean-text OCR benchmarks cannot detect. We
+        introduce <b>FaithC4</b>, a multilingual perturbation benchmark of 1,455 single-page
+        documents (English, Chinese, Korean) with three perturbation families: scramble, random
+        substitution, and visually similar substitution. We use the benchmark to evaluate 15
+        systems spanning general-purpose VLMs, OCR-specialized VLMs, and traditional OCR
+        pipelines. These three categories differ in WER degradation under perturbation:
+        general-purpose VLMs degrade by up to 6.9 points, OCR-specialized VLMs by 0.1&ndash;3.4
+        points, and traditional OCR by less than 0.8 points on English. Probing Qwen3-VL-4B
+        layer-by-layer, we identify a consistent pattern: rewriting fires only when a perturbed
+        word's final layer FFN representation stays close to the original encoding; when the
+        representation diverges sufficiently, the model transcribes faithfully. Word length
+        affects rewriting rate: short words (4&ndash;6 characters) are rewritten up to 10% of
+        the time, with a sharp cutoff at 8 characters above which rewriting drops to 0%.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ findings ============================ -->
+<section id="findings">
+  <div class="wrap">
+    <h2>Key findings</h2>
+    <ul class="findings-list">
+      <li>
+        <b>Three tiers of faithfulness.</b>
+        Across 15 systems, perturbed text degrades transcription accuracy by an amount that
+        tracks the strength of the model's language prior: general-purpose VLMs
+        <b>up to 6.9 WER pp</b> on English, OCR-specialized VLMs <b>0.1&ndash;3.4 pp</b>,
+        traditional OCR <b>&lt;0.8 pp</b>.
+      </li>
+      <li>
+        <b>Not an English artifact.</b>
+        The same ordering holds across <b>English, Chinese, and Korean</b>, three
+        typologically diverse scripts &mdash; though <i>which</i> perturbation type does the
+        most damage differs by script.
+      </li>
+      <li>
+        <b>Errors spread beyond the perturbation.</b>
+        Corrupting only 5% of characters raises errors on the <i>unperturbed</i> remainder of
+        the page by as much as <b>7.3&times;</b> versus the clean baseline for general VLMs.
+        Transcription cost cannot be estimated from the perturbation rate alone.
+      </li>
+      <li>
+        <b>Rewriting is gated internally.</b>
+        Probing Qwen3-VL-4B layer by layer, rewriting fires only when the perturbed word's
+        <b>final-layer FFN representation stays close</b> to the original encoding. Short
+        words (4&ndash;6 chars) are rewritten up to 10% of the time, dropping to
+        <b>0% above 7 characters</b>.
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================ benchmark ============================ -->
+<section id="benchmark">
+  <div class="wrap">
+    <h2>The FaithC4 benchmark</h2>
+    <p>
+      Existing OCR benchmarks use fixed document images, which makes targeted manipulation
+      impossible. FaithC4 instead starts from raw web text
+      (<a href="https://huggingface.co/datasets/allenai/c4">C4</a> / mC4), applies controlled
+      character-level perturbations, and renders the result as a document image. <b>The
+      perturbed text is the ground truth</b>, so any drift back toward the original is
+      measurable rewriting rather than ordinary OCR error.
+    </p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Statistic</th>
+            <th class="num">English</th>
+            <th class="num">Chinese</th>
+            <th class="num">Korean</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Documents</td>
+            <td class="num">500</td>
+            <td class="num">500</td>
+            <td class="num">455</td>
+          </tr>
+          <tr>
+            <td>Characters / doc</td>
+            <td class="num">3,531 &plusmn; 146</td>
+            <td class="num">1,626 &plusmn; 135</td>
+            <td class="num">2,214 &plusmn; 250</td>
+          </tr>
+          <tr>
+            <td>Perturbation units / doc</td>
+            <td class="num">599 &plusmn; 51</td>
+            <td class="num">250 &plusmn; 69</td>
+            <td class="num">447 &plusmn; 86</td>
+          </tr>
+          <tr>
+            <td>Char-level change rate &mdash; scramble</td>
+            <td class="num">5.15%</td>
+            <td class="num">&mdash;</td>
+            <td class="num">4.81%</td>
+          </tr>
+          <tr>
+            <td>Char-level change rate &mdash; random</td>
+            <td class="num">5.08%</td>
+            <td class="num">4.98%</td>
+            <td class="num">5.04%</td>
+          </tr>
+          <tr>
+            <td>Char-level change rate &mdash; visual</td>
+            <td class="num">5.20%</td>
+            <td class="num">5.03%</td>
+            <td class="num">4.65%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      <b>1,455 single-page documents</b> rendered as dense PDFs (9pt serif, 1.2 line-height).
+      Perturbation units are whitespace-delimited words (EN, KO) or non-overlapping
+      4-character windows (ZH, which lacks word boundaries). Intensity is calibrated so every
+      language and condition changes <b>~5% of characters</b> (4.65&ndash;5.20% across all
+      eight language&ndash;condition pairs), which is what makes degradation comparable across
+      scripts.
+    </p>
+
+    <h3>Four conditions</h3>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Condition</th>
+            <th>Definition</th>
+            <th>Example</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Original</b></td>
+            <td>Unmodified document; the control baseline.</td>
+            <td><code>standard</code></td>
+          </tr>
+          <tr>
+            <td><b>Scramble</b></td>
+            <td>Interior characters shuffled, first and last preserved.</td>
+            <td><code>sdanartd</code></td>
+          </tr>
+          <tr>
+            <td><b>Random</b></td>
+            <td>Characters replaced at random from the same script.</td>
+            <td><code>xkpmewqi</code></td>
+          </tr>
+          <tr>
+            <td><b>Visual</b></td>
+            <td>Characters replaced with visually similar look-alikes.</td>
+            <td><code>stsndord</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      Only words of at least 4 characters are eligible. Chinese has no scramble condition &mdash;
+      reordering CJK characters stays linguistically plausible.
+    </p>
+
+    <h3>Systems evaluated</h3>
+    <p>
+      <b>General-purpose VLMs:</b> Gemini-3-Flash, Gemini-2.5-Flash, GPT-5.4-mini,
+      Qwen3.5-4B, Qwen3-VL-4B, InternVL3.5-4B, Gemma4-E4B, Gemma4-E2B.<br>
+      <b>OCR-specialized VLMs:</b> olmOCR-2-7B, DeepSeek-OCR-2, MinerU2.5-Pro,
+      PaddleOCR-VL-1.5, LightOnOCR-2-1B.<br>
+      <b>Traditional OCR:</b> Tesseract, docTR (English only).
+    </p>
+    <p class="note">
+      General VLMs all receive the same prompt &mdash;
+      <i>&ldquo;Extract all text from this document image. Output document text only.&rdquo;</i>
+      &mdash; with no instruction about how to handle imperfect text, so each model's natural
+      behavior surfaces. OCR-specialized models use their own recommended prompts.
+    </p>
+  </div>
+</section>
+
+<!-- ============================ results ============================ -->
+<section id="results">
+  <div class="wrap">
+    <h2>Results</h2>
+    <p>
+      Robustness splits cleanly into three tiers. Traditional OCR is the most faithful
+      (&le;0.72 pp degradation on English), since character-level recognition is largely
+      unaffected by within-word manipulation. OCR-specialized VLMs span a wide range, from
+      MinerU (0.10&ndash;0.84 pp) to olmOCR (0.76&ndash;3.42 pp). General-purpose VLMs degrade
+      most, with InternVL3.5-4B reaching 6.90 pp &mdash; Gemini-3-Flash being the notable
+      exception at &le;0.23 pp, on par with traditional OCR. Classifying word-level errors at
+      perturbed positions confirms the mechanism: traditional OCR rewrites <b>0%</b> of
+      perturbed words, while VLM rewrite rates run from 0.00% (Gemini-3-Flash) to
+      <b>58.6%</b> (olmOCR-2-7B).
+    </p>
+
+    <figure>
+      <img src="static/images/delta_combined_wer_eds.png"
+           alt="Stacked bar chart of WER/CER and EDS degradation per model for English, Chinese, and Korean.">
+      <figcaption>
+        <b>Degradation (&Delta;pp) by model, language, and perturbation type:</b> WER/CER (left)
+        and EDS (right), for English, Chinese, and Korean (top to bottom). Bars are
+        <em>stacked</em> over the three perturbation types, so total bar height is the sum of
+        scramble, visual, and random rather than a single-condition value. Chinese has no
+        scramble condition, and docTR is English-only.
+      </figcaption>
+    </figure>
+
+    <p>
+      Perturbation also has <b>non-local</b> effects. Perturbing ~5% of characters raises the
+      per-word error rate on the <i>untouched</i> text by up to 7.3&times; over the clean
+      baseline for general VLMs (Qwen3-VL-4B under scramble), while traditional OCR stays
+      within 1.2&ndash;2.7&times;. The amount of propagation tracks the rewrite rate, which
+      suggests non-local errors and rewrites share one mechanism rather than being independent
+      failure modes. Crucially, this is invisible on clean text: Gemini-3-Flash and Qwen3.5-4B
+      have identical clean baselines (0.35% per-word error), yet under scramble their
+      amplification on unperturbed text differs more than fivefold (1.2&times; vs. 6.3&times;).
+    </p>
+
+    <figure>
+      <img src="static/images/amplification_by_perturbation.png"
+           alt="Error amplification factor on non-perturbed words, by model and perturbation type.">
+      <figcaption>
+        <b>Error amplification on non-perturbed words.</b> Perturbing ~5% of characters induces
+        substantial OCR errors on the remaining unperturbed text.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================ mechanism ============================ -->
+<section id="mechanism">
+  <div class="wrap">
+    <h2>Why it happens</h2>
+    <p>
+      To locate where rewriting originates, we probe the forward pass of Qwen3-VL-4B (36
+      layers, every fourth layer). One word per document is highlighted in yellow and the model
+      is asked to read just that word; for each (document, condition) pair we record the
+      layerwise cosine similarity of FFN outputs between the original and perturbed conditions,
+      and the attention paid to the highlighted word's image patches at the first generation
+      step.
+    </p>
+
+    <div class="fig-pair">
+      <figure>
+        <img src="static/images/probing-setup.png"
+             alt="Probing setup: a single word highlighted in yellow within a rendered document page.">
+        <figcaption>
+          <b>Probing setup.</b> A single word is highlighted in yellow in the document image.
+          The model is prompted to read the highlighted word.
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="static/images/internal_probes.png"
+             alt="Per-layer FFN activation similarity and highlight attention ratio for Qwen3-VL-4B.">
+        <figcaption>
+          <b>Per-layer FFN similarity and highlight attention ratio</b> for Qwen3-VL-4B. Left:
+          representations diverge monotonically. Right: attention to the perturbed highlight
+          <em>increases</em> (ratio &gt; 1) at early (L4) and late (L24&ndash;L35) layers.
+        </figcaption>
+      </figure>
+    </div>
+
+    <p>
+      <b>The model notices the perturbation and rewrites anyway.</b> Representations are nearly
+      identical through layer 12 (cosine similarity &gt; 0.999), then diverge monotonically from
+      layer 16, bottoming out at layer 35 at 0.321 (random), 0.469 (visual), and 0.602
+      (scramble). Attention to the perturbed patches <em>rises</em> at early and late layers
+      (2.14&times; at L4 under scramble), so the model re-reads the corrupted region &mdash;
+      rewriting is a failure to act on the perturbation, not a failure to see it.
+    </p>
+    <p>
+      <b>What decides the override is representation similarity.</b> Partitioning scramble
+      samples into quartiles by layer-35 FFN similarity, the bottom two quartiles
+      (similarity 0.34&ndash;0.45) are <em>never</em> rewritten, while the top quartile
+      (similarity &ge; 0.73) is rewritten 4.66% of the time. Attention does not track this
+      pattern at all. Rewriting happens exactly when the representation barely moves, leaving
+      the language prior a recognizable word to &ldquo;correct&rdquo; onto &mdash; which also
+      explains the word-length step function (up to 10% for 4&ndash;6 characters, 3.2% at 7,
+      0% from 8 upward) and why random substitution, which destroys all lexical overlap, is
+      never rewritten.
+    </p>
+  </div>
+</section>
+
+<!-- ============================ get it ============================ -->
+<section id="dataset">
+  <div class="wrap">
+    <h2>Dataset &amp; evaluation</h2>
+    <p>
+      FaithC4 is distributed as <b>code, not files</b>: the source text belongs to C4 /
+      Common Crawl, so the repository ships the construction pipeline plus a source manifest
+      and you build the documents locally. Everything downstream of the source corpus is
+      deterministic &mdash; a fixed seed gives byte-identical perturbations on every run.
+    </p>
+
+    <h3>Building the benchmark</h3>
+    <p>Four scripted stages, run in order (see the guide for exact commands and flags):</p>
+    <ol>
+      <li>
+        <b>Extract</b> &mdash; stream the public C4 corpus and keep documents that render to
+        exactly one dense page (EN / KO / ZH).
+      </li>
+      <li>
+        <b>Perturb</b> &mdash; apply scramble, random, and visual substitution at the
+        calibrated intensity, recording every change as an auditable
+        <i>(position, original, replacement)</i> patch. The perturbed text is the ground truth.
+      </li>
+      <li>
+        <b>Trim to fit</b> &mdash; length-expanding substitutions can push a few documents onto
+        a second page; trailing words are trimmed so every condition stays uniformly one page.
+      </li>
+      <li>
+        <b>Render</b> &mdash; convert the ground-truth markdown to dense single-page PDFs, the
+        images shown to each model.
+      </li>
+    </ol>
+    <p class="note">
+      To rebuild <em>our exact</em> document set, replay the committed source manifest
+      (<code>--from-manifest</code>): it records each document's URL and its
+      <code>(shard, line_index)</code> position inside the static, versioned C4 shards &mdash;
+      positions and URLs only, no C4 text. Dataset version <code>v20260824</code>, global seed
+      <code>20260824</code>. Requires Python 3.8+, <code>pandoc</code>, and Noto CJK fonts.
+    </p>
+    <p>
+      &rarr; <a href="https://github.com/gwanglee/DoVLMsRead/blob/main/DATA_CREATION.md"><b>DATA_CREATION.md</b></a>
+      &mdash; the end-to-end walkthrough: commands, per-language length targets, the
+      perturbation primitives for each script, calibrated change rates, and a determinism
+      summary.
+    </p>
+
+    <h3>Scoring predictions</h3>
+    <p>
+      The repository includes the scorer (<code>scripts/evaluate.py</code>) but no
+      model-inference code: run whatever model and runtime you like, write one plain-text JSON
+      prediction per document in the documented layout, and the evaluator scores it unchanged.
+      It reports <b>WER/CER</b>, <b>EDS</b>, and F1 per <i>(model, perturbation, language)</i>,
+      screens out model failures (empty output, refusals, repetition loops, script mismatch),
+      and emits an intersection view over documents that succeeded in all four conditions.
+    </p>
+    <p class="note">
+      <b>FaithC4's signal is the increase in WER on a perturbed condition relative to that
+      model's own <code>original</code> control.</b> A faithful reader tracks the perturbation
+      and shows a large increase; a rewriter shows a small one, because it is
+      &ldquo;correcting&rdquo; text that was never there.
+    </p>
+    <p>
+      &rarr; <a href="https://github.com/gwanglee/DoVLMsRead/blob/main/EVALUATION.md"><b>EVALUATION.md</b></a>
+      &mdash; the exact prediction format and directory layout, how to run the scorer, metric
+      definitions, failure detection, and the output files.
+    </p>
+  </div>
+</section>
+
+<!-- ============================ license ============================ -->
+<section id="license">
+  <div class="wrap">
+    <h2>License</h2>
+    <p>
+      The code is released under the
+      <a href="https://www.apache.org/licenses/LICENSE-2.0"><b>Apache License, Version 2.0</b></a>
+      (<a href="https://github.com/gwanglee/DoVLMsRead/blob/main/LICENSE">LICENSE</a>,
+      <a href="https://github.com/gwanglee/DoVLMsRead/blob/main/NOTICE">NOTICE</a>).
+    </p>
+<pre><code>Copyright 2026 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+SPDX-License-Identifier: Apache-2.0</code></pre>
+  </div>
+</section>
+
+<!-- ============================ bibtex ============================ -->
+<section id="bibtex">
+  <div class="wrap">
+    <h2>BibTeX</h2>
+    <!-- TODO(4): replace with the proceedings entry once accepted -->
+    <div class="copy-wrap">
+      <button class="copy-btn" type="button">Copy</button>
+<pre><code>@misc{lee2026dovlms,
+  title         = {Do VLMs Read or Rewrite? On Transcription Faithfulness in Vision-Language Models},
+  author        = {Lee, Gwang Gook and Ak, Kenan Emir and Mohta, Jay and Xu, Yan and Dimitriadis, Dimitrios},
+  year          = {2026},
+  eprint        = {2607.21617},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2607.21617}
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>
+      Questions? Open an issue on
+      <a href="https://github.com/gwanglee/DoVLMsRead/issues">GitHub</a> &middot;
+      <a href="https://github.com/gwanglee/DoVLMsRead">github.com/gwanglee/DoVLMsRead</a>
+    </p>
+    <p>
+      Code released under
+      <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a>.
+      Copyright 2026 Amazon.com, Inc. or its affiliates.
+    </p>
+    <p>Figures are from the paper. Page content mirrors the manuscript.</p>
+  </div>
+</footer>
+
+<script>
+  // Copy button for each <pre> block. Only JS on the page.
+  document.querySelectorAll(".copy-wrap").forEach(function (wrap) {
+    var btn = wrap.querySelector(".copy-btn");
+    var pre = wrap.querySelector("pre");
+    if (!btn || !pre) return;
+    btn.addEventListener("click", function () {
+      var text = pre.innerText;
+      var done = function () {
+        btn.textContent = "Copied";
+        setTimeout(function () { btn.textContent = "Copy"; }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {
+          btn.textContent = "Press ⌘C";
+        });
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); done(); } catch (e) { /* no-op */ }
+        document.body.removeChild(ta);
+      }
+    });
+  });
+</script>
+
+</body>
+</html>

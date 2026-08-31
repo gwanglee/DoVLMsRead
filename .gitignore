@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Generated data & outputs (rebuild via scripts/)
+data/*
+predictions/
+processed/
+*.pdf
+conversion_errors.log
+
+# Exception: the source manifest IS committed — it is the reproducibility key
+# (doc_id, lang, url, shard, line_index, n_chars) for --from-manifest exact rebuilds.
+# It contains only URLs and hashes, not any C4 text. Re-include ONLY this file
+# by un-ignoring each parent directory but keeping their other contents ignored.
+!data/c4_long/
+data/c4_long/*
+!data/c4_long/source_manifest.json
+
+# Environments
+.venv/
+venv/
+.env
+
+# OS / editor
+.DS_Store
+*.swp
+
+# Manuscript sources — not part of the public code release
+overleaf/

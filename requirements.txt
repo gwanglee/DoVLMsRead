@@ -1,0 +1,12 @@
+# Data-creation pipeline (Steps 1-4)
+weasyprint==62.3
+pypdf==4.3.1
+PyMuPDF==1.24.10
+requests==2.32.3
+
+# Evaluation (scripts/evaluate.py)
+python-Levenshtein==0.25.1
+
+# Note: pandoc is a system binary (not a pip package) and must be on PATH
+# (or set the PANDOC_BIN environment variable). Install it via your OS package
+# manager, e.g. `apt-get install pandoc`. CJK rendering also needs Noto CJK fonts.
