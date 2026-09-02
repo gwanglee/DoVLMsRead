@@ -8,6 +8,7 @@ Gwang Gook Lee · Kenan Emir Ak · Jay Mohta · Yan Xu · Dimitrios Dimitriadis
 
 Amazon.com
 
+[![Findings of EMNLP 2026](https://img.shields.io/badge/Findings%20of%20EMNLP-2026-8a2be2.svg)](https://arxiv.org/abs/2607.21617)
 [![Paper](https://img.shields.io/badge/paper-arXiv%3A2607.21617-b31b1b.svg)](https://arxiv.org/abs/2607.21617)
 [![Project page](https://img.shields.io/badge/project-page-1f6feb.svg)](https://gwanglee.github.io/DoVLMsRead/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green.svg)](LICENSE)
@@ -17,6 +18,8 @@ Amazon.com
 **[Paper (arXiv)](https://arxiv.org/abs/2607.21617)** ·
 **[Dataset construction](DATA_CREATION.md)** ·
 **[Evaluation](EVALUATION.md)**
+
+**📣 Accepted to [Findings of EMNLP 2026](https://2026.emnlp.org/).**
 
 </div>
 
